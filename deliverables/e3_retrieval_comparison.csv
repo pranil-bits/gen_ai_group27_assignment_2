@@ -1,0 +1,3 @@
+mode,questions,recall_at_k,mrr,answer_context_coverage,avg_context_tokens,p50_seconds,p95_seconds
+text_only,30,0.7333,0.5611,0.6226,1194.4,0.0251,0.036
+multimodal,30,0.3,0.2067,0.3724,754.9,0.0218,0.029

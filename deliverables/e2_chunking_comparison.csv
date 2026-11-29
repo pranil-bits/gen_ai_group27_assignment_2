@@ -1,0 +1,4 @@
+config,embedding_model,chunk_words,overlap_words,total_chunks,index_seconds,avg_context_tokens,recall_at_k,mrr,answer_context_coverage
+small_150_30,BAAI/bge-small-en-v1.5,150,30,3444,786.47,842.6,0.7667,0.4267,0.5856
+default_250_40,BAAI/bge-small-en-v1.5,250,40,2417,635.4,1175.6,0.7,0.5122,0.6285
+large_500_80,BAAI/bge-small-en-v1.5,500,80,1899,491.56,1418.3,0.7333,0.5539,0.6328
