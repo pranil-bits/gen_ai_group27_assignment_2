@@ -1,10 +1,29 @@
 # Multimodal Document Retrieval - Part A
 
-This repository contains the implementation and supporting materials for PCAM ZG516 Assignment 2 Part A.
+This repository contains the implementation and reproducibility materials for PCAM ZG516 Assignment 2 Part A. It builds a local retrieval-augmented question-answering prototype over public Snowflake and Azure data-platform documents.
 
-## Run the project from scratch
+## Submission overview
 
-These steps assume you have cloned the repository, have the source documents in `corpus/`, and are running commands from the repository root.
+The current evaluation artifacts describe a 101-document corpus and a 30-question golden set with 10 text, 10 table, and 10 image questions. The saved retrieval evaluation reports:
+
+| Metric | Current result | Interpretation |
+|---|---:|---|
+| Recall@5 | 0.3000 | The exact expected source appears in the top five for 9 of 30 questions. |
+| MRR | 0.2067 | Reciprocal rank of the expected source; misses count as zero. |
+| Answer-context coverage | 0.3724 | Keyword overlap of expected-answer terms with retrieved context; not a factuality score. |
+| Retrieval P50 / P95 | 0.0162 s / 0.0286 s | Chroma query time; excludes query embedding and answer generation. |
+| Top-k retrieval consistency | 1.0000 | Repeated retrieval returned the same top-k list; this is not generated-answer consistency. |
+| Estimated token reduction | 82.44% | Optimized top-k context compared with the estimated full-document baseline. |
+
+These are the values in `deliverables/evaluation_summary.json`; rerunning evaluation will replace them. They should be reported with their limitations. In particular, exact-source retrieval is weak for tables and images, and retrieval latency is not end-to-end question-answering latency.
+
+The latest recorded full-corpus ingestion used RapidOCR and produced 478 image chunks with usable OCR text from 101 processed files. OCR makes recognized text searchable; it does not provide complete visual or diagram understanding. The current prompt-ablation output covers all 30 questions for each of five prompt variants. Its keyword-overlap measures are proxies, not expert correctness scores. See `deliverables/prompt_ablation.csv`, `deliverables/auto_eval_agreement.json`, and `deliverables/self_improvement_log.csv` for details.
+
+Before submitting, ensure the final report uses the same current artifacts and metrics, the failure analysis is completed, member contribution/lesson fields are filled in, and any required presentation/demo and corpus approval are included. `deliverables/report_template.md` and `deliverables/failure_cases_template.md` are templates, not completed submission documents. Generated-answer consistency across five repeated runs is not established by the top-k retrieval consistency metric.
+
+## Reproduce from a clean environment
+
+Run commands from the repository root. The source documents must be available under `corpus/`.
 
 ### 1. Set up Python
 
@@ -24,110 +43,99 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-### 2. Check the corpus
-
-The corpus should contain the supported PDF and PowerPoint documents under `corpus/` (for example `corpus/pdf/`, `corpus/web/`, and `corpus/ppt/`). The inventory command reports how many documents, pages/slides, tables, and images were found:
+### 2. Inventory the corpus
 
 ```powershell
-python code/corpus_inventory.py
+python code\corpus_inventory.py
 ```
 
-It writes `deliverables/corpus_inventory.csv` and `deliverables/corpus_inventory_summary.json`.
+This writes `deliverables/corpus_inventory.csv` and `deliverables/corpus_inventory_summary.json`.
 
-### 3. Build the searchable index
+### 3. Ingest all supported documents with OCR enabled
 
-The default script ingests a small deterministic pilot set. To index all supported PDF/PPTX documents, set `PART_A_INGEST_ALL=1`. OCR is disabled in this example because OCR over the full corpus is slow; image-derived text will therefore not be indexed.
+The full-corpus OCR run may take a long time. Each ingestion run replaces the existing Chroma `pilot` collection. Do not run it if you need to preserve the current index.
 
 Windows PowerShell:
 
 ```powershell
 $env:PART_A_INGEST_ALL = "1"
-$env:PART_A_SKIP_OCR = "1"
-python code/pilot_ingestion.py
+Remove-Item Env:PART_A_SKIP_OCR -ErrorAction SilentlyContinue
+python code\pilot_ingestion.py
 ```
 
 Linux or macOS:
 
 ```bash
-PART_A_INGEST_ALL=1 PART_A_SKIP_OCR=1 python code/pilot_ingestion.py
+PART_A_INGEST_ALL=1 python code/pilot_ingestion.py
 ```
 
-The script creates the Chroma index and ingestion outputs in `corpus/pilot_out/`. **Each ingestion run replaces the existing `pilot` collection.** Do not run ingestion if you need to preserve an existing index. To try the smaller pilot set instead, leave `PART_A_INGEST_ALL` unset. To run OCR on the selected images, leave `PART_A_SKIP_OCR` unset; processing will take longer.
+The script writes the Chroma index and ingestion artifacts under `corpus/pilot_out/`, including `ingest_log.csv`. Check the log for the OCR engine, `images_with_ocr_text`, and file errors. If OCR dependencies are unavailable, image-derived text may not be indexed.
 
-### 4. Ask questions
+To run a smaller pilot without OCR, leave `PART_A_INGEST_ALL` unset and set `PART_A_SKIP_OCR=1`. This is a smoke-test configuration, not the full multimodal ingestion used for the latest recorded results.
 
-Use the same interactive demo with different modes:
-
-```powershell
-# Retrieve and display passages only; does not load an answer-generating LLM
-python code/demo_part_a.py --mode retrieval
-
-# Retrieve passages and generate an answer from them with the default Qwen model
-python code/demo_part_a.py --mode generate
-
-# Show both retrieved passages and the generated answer
-python code/demo_part_a.py --mode both --prompt-variant zero_shot
-```
-
-Type a question at the prompt; enter `exit` to quit. The embedding model (BGE) finds passages. In `generate` and `both` modes, the open-weight Qwen model uses those passages to draft an answer with source references.
-
-The first generation run downloads the LLM from Hugging Face and requires internet access and disk space. It runs locally on CPU by default and may be slow. Choose another compatible causal language model with `--llm-model MODEL_ID_OR_LOCAL_PATH`. Select one of the implemented prompt templates with `--prompt-variant` (`zero_shot`, `f_string`, `three_shot`, `jinja2`, or `react_or_create`). Retrieval-only mode does not load the LLM.
-
-Optional image captioning can be enabled during ingestion with:
+Optional image captioning can be enabled by setting a compatible Hugging Face image-captioning model before ingestion. This requires model download, additional disk space, and more processing time:
 
 ```powershell
 $env:PART_A_IMAGE_CAPTION_MODEL = "Salesforce/blip-image-captioning-base"
-python code/pilot_ingestion.py
+python code\pilot_ingestion.py
 ```
 
-Run the focused unit tests with:
+Captioning is optional and can change retrieval results; rerun the evaluations after changing the index.
+
+### 4. Run the interactive demo
+
+```powershell
+# Retrieve and display passages only; does not load an answer-generating LLM
+python code\demo_part_a.py --mode retrieval
+
+# Retrieve passages and generate an answer
+python code\demo_part_a.py --mode generate
+
+# Show both retrieved passages and the generated answer
+python code\demo_part_a.py --mode both --prompt-variant zero_shot
+```
+
+Enter a question at the prompt and type `exit` to quit. The first generation run downloads the default Qwen model from Hugging Face and requires internet access and disk space. CPU generation may be slow. Retrieval-only mode does not load the LLM. Available prompt variants are `zero_shot`, `f_string`, `three_shot`, `jinja2`, and `react_or_create`.
+
+### 5. Run tests and evaluations
+
+Run the unit tests:
 
 ```powershell
 python -m unittest discover -s tests -v
 ```
 
-### 5. Run retrieval and prompt evaluations
-
-Retrieval evaluation (30-question golden set):
+Run retrieval evaluation, including five-repeat top-k consistency:
 
 ```powershell
-python code/part_a_evaluate.py --k 5 --repeat 5
+python code\part_a_evaluate.py --k 5 --repeat 5
 ```
 
-Prompt comparison runs actual generations for each prompt variant using the same model and golden questions. Start with a short smoke test:
+Run prompt ablation across the complete 30-question golden set:
 
 ```powershell
-python code/prompt_ablation.py --model Qwen/Qwen2.5-0.5B-Instruct --limit 3
+python code\prompt_ablation.py --model Qwen/Qwen2.5-0.5B-Instruct
 ```
 
-Run the full golden set after the smoke test:
+Run the reference-free automatic evaluation and local LLM judge after prompt ablation:
 
 ```powershell
-python code/prompt_ablation.py --model Qwen/Qwen2.5-0.5B-Instruct
+python code\auto_evaluate.py --variant zero_shot --model Qwen/Qwen2.5-0.5B-Instruct
 ```
 
-This can take a long time on CPU because it generates answers for every question and prompt variant. The automatic keyword scores are proxies, not expert or LLM-judge scores; review the responses and metrics before making quality claims.
+These generation evaluations can be lengthy on CPU. The automatic lexical metrics and small local LLM judge are imperfect proxies; inspect results and manually review generated answers and citations before making quality claims. Evaluation scripts overwrite their corresponding output files under `deliverables/`.
 
-## What should be committed to Git?
+## Key submission and evidence files
 
-Commit source code, setup instructions, and **curated assignment materials** that your partner needs to understand, review, and reproduce the work. This normally includes:
-
-- `code/`, `requirements.txt`, `.gitignore`, and this README.
-- `deliverables/golden_set.jsonl`, `design.md`, `guardrail_spec.md`, and the report/failure-analysis templates.
-- Final, reviewed evaluation results and the completed report when ready to submit. Clearly label preliminary or partial results; do not present smoke-test output as a final benchmark.
-- A contribution statement and presentation materials when your group has prepared them.
-
-The `deliverables/` directory is not ignored, so its files can be committed. Include generated inventory/evaluation outputs when they are useful as reviewed evidence or required for the assignment; otherwise they can be regenerated using the commands above. Keep the golden set and other hand-curated materials in Git because they are inputs to evaluation, not disposable build outputs.
-
-Do **not** commit `.venv/`, downloaded model caches, or the generated Chroma database and ingestion outputs under `corpus/pilot_out/`; those can be rebuilt and may be large.
-
-The source documents under `corpus/` are required to rebuild the index, but only add them to a shared remote if your group is allowed to redistribute them and the repository can accommodate their size. Publicly accessible documents are not automatically redistributable. If you do not commit them, tell your partner where to obtain the permitted corpus and how to place it under `corpus/`.
-
-## Current implementation notes
-
-- The complete index can search extracted document text and tables.
-- Full-corpus OCR is disabled in the documented command above to keep ingestion practical. Image count in the inventory does not mean image contents are searchable.
-- The prompt comparison uses an automatic keyword-based proxy. Human review and final assignment evaluation are still needed.
-- Review the golden-set questions and expected answers as a group before reporting results.
-- Do not add confidential, proprietary, or personal documents.
-- AI-assisted code generation was used for boilerplate and project structure. The group is responsible for verifying claims, results, report analysis, and contribution statements.
+- `code/`: ingestion, demo, retrieval, guardrails, and evaluation implementation.
+- `tests/`: focused unit tests.
+- `deliverables/golden_set.jsonl`: hand-curated evaluation questions and expected sources.
+- `deliverables/corpus_inventory.csv` and `corpus_inventory_summary.json`: corpus inventory evidence.
+- `deliverables/evaluation_summary.json`, `evaluation_per_case.csv`, and `e3_retrieval_comparison.csv`: retrieval metrics and per-case evidence.
+- `deliverables/e2_chunking_comparison.csv` and `nfr2_token_comparison.csv`: chunking and token-efficiency experiments.
+- `deliverables/prompt_ablation.csv` and `prompt_ablation_per_case.csv`: full prompt-variant comparison and per-question results.
+- `deliverables/auto_eval_comparison.csv` and `auto_eval_agreement.json`: automatic evaluation and agreement evidence.
+- `deliverables/self_improvement_log.csv` and `self_improvement_best_prompt.txt`: prompt-iteration evidence and selected prompt.
+- `deliverables/guardrail_spec.md`, `guardrail_tests.csv`, and `fr4_guardrail_overhead.json`: guardrail design and recorded tests/timing.
+- `deliverables/design.md` and `code/ontology.yaml`: design and metadata vocabulary.
+- Submit the completed report, contribution statement, and required presentation/demo as separate assignment deliverables. Do not treat the report or failure-analysis templates in this repository as completed documents.
