@@ -1,0 +1,18 @@
+{
+  "golden_questions": 30,
+  "modality_coverage": {
+    "text": 10,
+    "table": 10,
+    "image": 10
+  },
+  "recall_at_k": 0.3,
+  "mrr": 0.2067,
+  "answer_context_coverage": 0.3724,
+  "consistency_top_k_share": 1.0,
+  "retrieval_p50_seconds": 0.0218,
+  "retrieval_p95_seconds": 0.029,
+  "fr4_guardrail_overhead_seconds": 0.000839,
+  "nfr2_avg_naive_full_doc_tokens": 4410.4,
+  "nfr2_avg_optimized_topk_tokens": 774.4,
+  "nfr2_token_reduction_pct": 82.44
+}

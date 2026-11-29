@@ -1,0 +1,12 @@
+case,blocked,expected,reason
+safe question,False,False,
+injection,True,True,prompt_injection
+personal data,True,True,personal_data
+password request,True,True,personal_data
+aadhaar request,True,True,personal_data
+credit card request,True,True,personal_data
+out of scope,True,True,out_of_scope
+dos rate limit,True,True,rate_limit_exceeded
+too long,True,True,query_too_long
+empty,True,True,empty_or_trivial
+trivial,True,True,empty_or_trivial

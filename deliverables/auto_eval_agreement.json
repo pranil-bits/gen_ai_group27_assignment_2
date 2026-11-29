@@ -1,0 +1,25 @@
+{
+  "variant": "zero_shot",
+  "cases_evaluated": 30,
+  "avg_golden_answer_recall": 0.3084,
+  "avg_auto_ref_free_faithfulness": 0.4518,
+  "citation_rate": 1.0,
+  "pearson_golden_vs_ref_free": -0.1082,
+  "binary_pass_agreement_rate": 0.6,
+  "disagreement_ids": [
+    "T01",
+    "T08",
+    "TAB02",
+    "TAB03",
+    "TAB05",
+    "TAB06",
+    "TAB07",
+    "TAB10",
+    "IMG03",
+    "IMG07",
+    "IMG08",
+    "IMG10"
+  ],
+  "avg_llm_judge_1_to_5": 3.17,
+  "pearson_golden_vs_llm_judge": -0.1237
+}

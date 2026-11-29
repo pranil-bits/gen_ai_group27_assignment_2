@@ -1,0 +1,7 @@
+{
+  "avg_without_guardrails_seconds": 0.021676,
+  "avg_with_guardrails_seconds": 0.022516,
+  "avg_overhead_seconds": 0.000839,
+  "p95_with_guardrails_seconds": 0.030749,
+  "meets_fr4_under_6s": true
+}
