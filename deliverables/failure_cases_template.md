@@ -1,38 +1,39 @@
 # Failure-Case Analysis
 
-## Recorded examples
+This supporting analysis uses the saved `evaluation_per_case.csv` results. The main submission report already includes this analysis, so this file is optional in the submission bundle.
 
-1. **Warehouse architecture missed the exact document (T01, text)**
-   - The top results included a multicluster warehouse document but ranked it outside the relevant source set.
-   - Likely causes: broad architecture wording and dense similarity dominated by shared "warehouse" terms.
-   - Fix: metadata filter for `topic=performance`, a warehouse-size synonym ontology, and BM25 or phrase boost.
+In the evaluation output, rank `0` means the expected source was not found in the top five. Ranks `1`–`5` indicate the expected source's position in those results. The possible causes and next steps below are hypotheses, not experimentally verified fixes.
 
-2. **Credit unit question did not retrieve the credit table (TAB02, table)**
-   - The gold source `024_CreditConsumptionTable.pdf` was not in the top five, while FinOps text chunks were retrieved.
-   - Likely causes: modality not promoted in the query and table summary omitted enough numeric context.
-   - Fix: modality classifier, table-summary expansion, and metadata filter `modality=table`.
+## Retrieval cases
 
-3. **Data-sharing comparison table was missed (TAB10, table)**
-   - Only unrelated semantic-layer tables were returned.
-   - Likely causes: the abbreviated question lacked provider/consumer/product terms and no table-aware routing was used.
-   - Fix: metadata ontology expansion for `topic=data_sharing`, query expansion, and table-only reranking.
+### T01 — Warehouse architecture (text)
 
-## Required evidence
-Record at least three actual failures from `evaluation_per_case.csv`, including:
+- **Question:** What does Snowflake's multi-cluster warehouse architecture separate?
+- **Expected source:** `056_warehouses-overview.pdf`
+- **Observed:** Expected source was absent from the top five (`rank=0`). All five retrieved chunks were image chunks from other Snowflake/Azure presentations. Answer-context keyword coverage was `0.1667`.
+- **Possible explanation / next step:** The word “architecture” may have routed the text query toward image chunks. Test text-only or multi-modality retrieval and compare the results.
 
-1. **Incorrect or missing retrieval**
-   - Query
-   - Retrieved source and rank
-   - Expected source and page
-   - Likely cause
-   - Proposed fix
+### TAB02 — Credit consumption units (table)
 
-2. **Modalilty fusion failure**
-   - Table or image not retrieved
-   - Dense-text-only comparison
-   - Proposed metadata or OCR fix
+- **Question:** What units are used in the credit consumption table?
+- **Expected source:** `024_CreditConsumptionTable.pdf`
+- **Observed:** Expected source was retrieved at rank 5, on page 25. This is a hit, but it was weakly ranked. Answer-context keyword coverage was `0.2222`.
+- **Possible explanation / next step:** The relevant table may not rank highly against broader FinOps tables. Try improving table summaries or table-aware reranking, then rerun the evaluation.
 
-3. **Answer grounding failure**
-   - Unsupported or partially supported context
-   - Guardrail or citation failure
-   - Proposed prompt or ranking fix
+### TAB10 — Data-sharing comparison (table)
+
+- **Question:** What is a typical dimension in a data-sharing comparison table?
+- **Expected source:** `052_229664374.pdf`
+- **Observed:** Expected source was absent from the top five (`rank=0`). The results were tables from semantic-layer and security documents. Answer-context keyword coverage was `0.3636`.
+- **Possible explanation / next step:** The query's data-sharing terminology may not align with the indexed table text. Try expanding table summaries or query terms for data sharing, then rerun the evaluation.
+
+### IMG01 — Data-platform architecture diagram (image)
+
+- **Question:** What components are shown in a Snowflake data platform architecture diagram?
+- **Expected source:** `009_7-snowflake-reference-architectures-application-builders.pdf`
+- **Observed:** Expected source was absent from the top five (`rank=0`). Other image chunks were returned. Answer-context keyword coverage was `0.3077`.
+- **Possible explanation / next step:** OCR may capture words without capturing diagram relationships or enough source-specific context. Reviewed image descriptions or image captions could be tested in a later run.
+
+## Scope and limitation
+
+These are retrieval observations, not proof that generated answers were wrong. Answer-context coverage is keyword overlap; it does not measure whether an answer is supported by its cited source. No answer-grounding failure is claimed here because generated answers and their cited passages have not been manually checked.

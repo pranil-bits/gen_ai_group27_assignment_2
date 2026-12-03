@@ -19,7 +19,7 @@ These are the values in `deliverables/evaluation_summary.json`; rerunning evalua
 
 The latest recorded full-corpus ingestion used RapidOCR and produced 478 image chunks with usable OCR text from 101 processed files. OCR makes recognized text searchable; it does not provide complete visual or diagram understanding. The current prompt-ablation output covers all 30 questions for each of five prompt variants. Its keyword-overlap measures are proxies, not expert correctness scores. See `deliverables/prompt_ablation.csv`, `deliverables/auto_eval_agreement.json`, and `deliverables/self_improvement_log.csv` for details.
 
-Before submitting, ensure the final report uses the same current artifacts and metrics, the failure analysis is completed, member contribution/lesson fields are filled in, and any required presentation/demo and corpus approval are included. `deliverables/report_template.md` and `deliverables/failure_cases_template.md` are templates, not completed submission documents. Generated-answer consistency across five repeated runs is not established by the top-k retrieval consistency metric.
+Before submitting, ensure the final report uses the same current artifacts and metrics, member contribution/lesson fields are complete, and any required presentation/demo and corpus approval are included. The report contains the primary failure analysis; `deliverables/failure_cases_template.md` is optional supporting detail and does not establish answer grounding. Generated-answer consistency across five repeated runs is not established by the top-k retrieval consistency metric.
 
 ## Reproduce from a clean environment
 
@@ -138,4 +138,4 @@ These generation evaluations can be lengthy on CPU. The automatic lexical metric
 - `deliverables/self_improvement_log.csv` and `self_improvement_best_prompt.txt`: prompt-iteration evidence and selected prompt.
 - `deliverables/guardrail_spec.md`, `guardrail_tests.csv`, and `fr4_guardrail_overhead.json`: guardrail design and recorded tests/timing.
 - `deliverables/design.md` and `code/ontology.yaml`: design and metadata vocabulary.
-- Submit the completed report, contribution statement, and required presentation/demo as separate assignment deliverables. Do not treat the report or failure-analysis templates in this repository as completed documents.
+- Submit the completed report, contribution statement, and required presentation/demo as separate assignment deliverables. `deliverables/report_template.md` is a template; the report contains the primary failure analysis, with `deliverables/failure_cases_template.md` available as optional supporting detail.
