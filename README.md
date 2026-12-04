@@ -2,24 +2,23 @@
 
 This repository contains the implementation and reproducibility materials for PCAM ZG516 Assignment 2 Part A. It builds a local retrieval-augmented question-answering prototype over public Snowflake and Azure data-platform documents.
 
-## Submission overview
+## Architecture
 
-The current evaluation artifacts describe a 101-document corpus and a 30-question golden set with 10 text, 10 table, and 10 image questions. The saved retrieval evaluation reports:
+```mermaid
+flowchart LR
+    A[Public PDF and PowerPoint corpus] --> B[Parse text, tables, and images]
+    B --> C[OCR and metadata]
+    C --> D[Chunk and embed with BGE]
+    D --> E[(Chroma vector index)]
 
-| Metric | Current result | Interpretation |
-|---|---:|---|
-| Recall@5 | 0.3000 | The exact expected source appears in the top five for 9 of 30 questions. |
-| MRR | 0.2067 | Reciprocal rank of the expected source; misses count as zero. |
-| Answer-context coverage | 0.3724 | Keyword overlap of expected-answer terms with retrieved context; not a factuality score. |
-| Retrieval P50 / P95 | 0.0162 s / 0.0286 s | Chroma query time; excludes query embedding and answer generation. |
-| Top-k retrieval consistency | 1.0000 | Repeated retrieval returned the same top-k list; this is not generated-answer consistency. |
-| Estimated token reduction | 82.44% | Optimized top-k context compared with the estimated full-document baseline. |
-
-These are the values in `deliverables/evaluation_summary.json`; rerunning evaluation will replace them. They should be reported with their limitations. In particular, exact-source retrieval is weak for tables and images, and retrieval latency is not end-to-end question-answering latency.
-
-The latest recorded full-corpus ingestion used RapidOCR and produced 478 image chunks with usable OCR text from 101 processed files. OCR makes recognized text searchable; it does not provide complete visual or diagram understanding. The current prompt-ablation output covers all 30 questions for each of five prompt variants. Its keyword-overlap measures are proxies, not expert correctness scores. See `deliverables/prompt_ablation.csv`, `deliverables/auto_eval_agreement.json`, and `deliverables/self_improvement_log.csv` for details.
-
-Before submitting, ensure the final report uses the same current artifacts and metrics, member contribution/lesson fields are complete, and any required presentation/demo and corpus approval are included. The report contains the primary failure analysis; `deliverables/failure_cases_template.md` is optional supporting detail and does not establish answer grounding. Generated-answer consistency across five repeated runs is not established by the top-k retrieval consistency metric.
+    Q[User question] --> G[Input guardrails]
+    G --> H[Query embedding and retrieval]
+    E --> H
+    H --> I[Top-k evidence]
+    I --> J[Optional Qwen answer generation]
+    J --> K[Cited response]
+    I --> L[Retrieval-only results]
+```
 
 ## Reproduce from a clean environment
 
